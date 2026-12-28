@@ -86,9 +86,7 @@ Windows: ..\Documents\report.txt
 
 ## File Extensions
 
-A **file extension** is a suffix at the end of a filename, such as `.txt`, `.jpg`, or `.exe`. It indicates the expected file type and helps the operating system or an application choose a program to open the file. An extension is a naming convention; the bytes inside the file determine its actual contents.
-
-How operating systems use extensions:
+A **file extension** is a suffix at the end of a filename, such as `.txt`, `.jpg`, or `.exe`. It indicates the expected file type and helps the operating system or an application choose a program to open the file. An extension is a naming convention; the bytes inside the file determine its actual contents. How operating systems use extensions:
 
 - **Windows** uses file extensions to determine file types and associated programs. If a file has no recognized extension, Windows may be unable to choose an application for it.
 
@@ -98,21 +96,21 @@ How operating systems use extensions:
 
 ## Filesystem Classes
 
-Filesystems can be grouped by storage architecture, write strategy, storage medium, or specialized function. These groups overlap. Btrfs, for example, is both a local filesystem and a copy-on-write filesystem. F2FS is both a local filesystem and a flash-optimized filesystem.
+Filesystems can be grouped by storage architecture, write strategy, storage medium, or specialized function. These groups overlap: a filesystem may belong to multiple categories across dimensions. Btrfs, for example, is both a local filesystem and a copy-on-write filesystem. F2FS is local by storage architecture, log-structured by write strategy, and flash-optimized by storage medium.
 
-The diagram below organizes these four dimensions side by side. A filesystem may belong to multiple categories across dimensions. For example, F2FS is local by storage architecture, log-structured by write strategy, and flash-optimized by storage medium.
+The diagram below organizes these four dimensions side by side.
 
-<img src="../pics/fs-classes.png" alt="Filesystem classes overview" width="550">
+<img src="../pics/fs-classes.png" alt="Filesystem classes overview" width="650">
 
 ### Local Filesystems
 
-A **local filesystem** is managed by the operating system on the machine that accesses it. The underlying block storage may be physically attached, such as an internal disk, a USB drive, or an SSD, or it may be remotely provided through a block storage protocol such as iSCSI or NVMe-oF. The important distinction is where the filesystem code runs, not where the physical storage resides. This is the most common setup. When you format a drive and save files, you are using a local filesystem.
+A **local filesystem** is managed by the operating system on the machine that accesses it. The underlying block storage may be physically attached (an internal disk, a USB drive, or an SSD) or remotely provided through a block storage protocol such as iSCSI or NVMe-oF. The important distinction is where the filesystem code runs, not where the physical storage resides. This is the most common setup. When you format a drive and save files, you are using a local filesystem.
 
-Local filesystems differ mainly in how they handle writes. The next two sections cover the two main strategies: **in-place updates** and **copy-on-write**.
+Local filesystems differ mainly in their write strategy: **in-place updates** or **copy-on-write**.
 
-#### Traditional Filesystems
+#### In-Place Update Filesystems
 
-Traditional filesystems are designed for everyday file storage on a single disk, partition, or logical volume. When you save or modify a file, they typically overwrite the existing data blocks. This is called an **in-place update**. Many modern examples, such as NTFS, ext4, and XFS, also use [journaling](#journaling) to recover a consistent filesystem after a crash or power failure.
+These are the traditional filesystems, designed for everyday file storage on a single disk, partition, or logical volume. When you save or modify a file, they typically overwrite the existing data blocks in place. Many modern examples, such as NTFS, ext4, and XFS, also use [journaling](#journaling) to recover a consistent filesystem after a crash or power failure.
 
 | **Filesystem** | **Year** | **Creator**            | **OS**                     | **Max File Size**  | **Max Volume Size**  |
 |----------------|----------|------------------------|----------------------------|--------------------|----------------------|
@@ -141,7 +139,7 @@ Traditional filesystems are designed for everyday file storage on a single disk,
 >
 > The Year column is the year the filesystem was first released or became stable. This guide uses the common labels GB, TB, PB, and EB for these limits, matching the rest of the documentation.
 
-> **Note:** Some traditional filesystems also support copy-on-write for specific operations. XFS, for example, supports **reflinks**: two files can share the same data extents until one of them is modified. That feature overlaps with the copy-on-write filesystems described next.
+> **Note:** Some in-place update filesystems also support copy-on-write for specific operations. XFS, for example, supports **reflinks**: two files can share the same data extents until one of them is modified. That feature overlaps with the copy-on-write filesystems described next.
 
 FAT, NTFS, and ext4 are covered in detail in [FAT](11_fat_filesystem.md), [NTFS](12_ntfs_filesystem.md), and [ext4](13_ext_filesystem.md). For a broader comparison, see [Wikipedia — Comparison of file systems](https://en.wikipedia.org/wiki/Comparison_of_file_systems).
 
@@ -167,17 +165,17 @@ The main costs are **write amplification** (one logical write can cause several 
 | bcachefs       | 2015     | Kent Overstreet        | Linux                      | 8 EB               | 16 EB                |
 | APFS           | 2017     | Apple                  | macOS, iOS                 | 8 EB               | 8 EB                 |
 
-> **Note:** The sizes above are commonly cited format limits. Practical limits can be lower. On Linux, the Virtual File System (VFS) — the kernel layer shared by all filesystem drivers — currently caps file size at 8 EB, so a Btrfs file on Linux is limited to that ceiling even when the on-disk format allows 16 EB. bcachefs reports the same 8 EB file-size limit to the VFS; its encoded filesystem-size ceiling is just under 16 EB. ZFS limits depend on the dataset, the pool, and the implementation. bcachefs was announced in 2015 and was merged into the mainline Linux kernel in 2024 (Linux 6.7). It has since moved to out-of-tree maintenance. See the size-limit note under [Traditional Filesystems](#traditional-filesystems) for how these figures should be read.
+> **Note:** The sizes above are commonly cited format limits. Practical limits can be lower. On Linux, the Virtual File System (VFS) — the kernel layer shared by all filesystem drivers — currently caps file size at 8 EB, so a Btrfs file on Linux is limited to that ceiling even when the on-disk format allows 16 EB. bcachefs reports the same 8 EB file-size limit to the VFS; its encoded filesystem-size ceiling is just under 16 EB. ZFS limits depend on the dataset, the pool, and the implementation. bcachefs was announced in 2015 and was merged into the mainline Linux kernel in 2024 (Linux 6.7). It has since moved to out-of-tree maintenance. See the size-limit note under [In-Place Update Filesystems](#in-place-update-filesystems) for how these figures should be read.
 
 ### Network Filesystems and File Access Protocols
 
 A **network filesystem** lets a local machine use files that live on a remote server. Applications still call the same operations used for local files, such as `open`, `read`, and `write`. On Linux, the **Virtual File System (VFS)** is the kernel layer that presents one common file interface to applications and forwards each request to the driver for the filesystem that owns the file. For a network filesystem, that driver turns the request into network messages. See [VFS](13_ext_filesystem.md#virtual-file-system-vfs) for the full explanation.
 
-The diagram below shows this flow with NFS. On the client, an application calls `open()` or `read()`. The request passes through the VFS to the NFS client driver, which sends a **Remote Procedure Call (RPC)** — a request for the server to run an operation and return the result. The NFS server performs the operation on its local filesystem and returns the result.
+The diagram below shows this flow with **NFS (Network File System)**. On the client, an application calls `open()` or `read()`. The request passes through the VFS to the NFS client driver, which sends a **Remote Procedure Call (RPC)** — a request for the server to run an operation and return the result. The NFS server performs the operation on its local filesystem and returns the result.
 
 <img src="../pics/NFS.jpg" alt="NFS client-server architecture" width="750">
 
-The same client–server model applies to other network file protocols. The table lists the main protocols and one widely used FUSE client:
+The same client–server model applies to other network file protocols. The table lists the main protocols and one widely used **FUSE (Filesystem in Userspace)** client:
 
 | **Protocol / Implementation** | **Year** | **Creator**            | **Current Version** | **Primary Use Case**                    | **Encryption**            |
 |-------------------------------|----------|------------------------|---------------------|-----------------------------------------|---------------------------|
@@ -189,7 +187,7 @@ The same client–server model applies to other network file protocols. The tabl
 | CIFS         | 1996     | Microsoft              | Legacy SMB 1.0 dialect | Older Windows file sharing; succeeded by SMB 2 and later | None (deprecated) |
 | SSHFS        | 2004     | Miklos Szeredi (FUSE)  | Uses SFTP over SSH  | Ad-hoc remote access and encrypted mounts | Always (SSH) |
 
-> **Note:** SMB is the protocol family. CIFS is a specific legacy dialect of SMB 1.0, identified by Microsoft as the NT LM 0.12 dialect string. SSHFS is a FUSE client that mounts a remote directory over SSH.
+> **Note:** **SMB (Server Message Block)** is the protocol family. **CIFS (Common Internet File System)** is a legacy dialect of SMB 1.0. **SSHFS (SSH Filesystem)** is a FUSE client that mounts a remote directory over SSH.
 
 **Managed network filesystem services:** Cloud providers offer managed file storage that speaks standard protocols. **Amazon EFS**, for example, provides scalable NFS-compatible file storage (NFSv4.0 and NFSv4.1) with encryption at rest and in transit.
 
@@ -197,9 +195,7 @@ The same client–server model applies to other network file protocols. The tabl
 
 A **distributed filesystem** stores data across **multiple storage nodes** in a cluster. Clients see one directory tree, even though the files live on many machines.
 
-<img src="../pics/distributed-fs.png" alt="Distributed filesystem architecture" width="700">
-
-#### How a Distributed Filesystem Is Organized
+<img src="../pics/distributed-fs-new.png" alt="Distributed filesystem architecture" width="700">
 
 Every distributed filesystem must solve two problems:
 
@@ -243,28 +239,13 @@ A **shared-disk cluster filesystem** gives multiple nodes access to the **same s
 
 <img src="../pics/distributed-fs-types.png" alt="Distributed vs shared-disk cluster filesystem architectures" width="700">
 
-The diagram compares the two cluster designs. In a distributed filesystem, each node stores part of the data. In a shared-disk cluster filesystem, every node reaches the same block device, and locking keeps concurrent updates consistent.
+The diagram compares the [distributed filesystem](#distributed-filesystems) architecture with the shared-disk cluster design. In a distributed filesystem, each node stores part of the data. In a shared-disk cluster filesystem, every node reaches the same block device, and a DLM keeps concurrent updates consistent.
 
 | **Filesystem**                        | **Year** | **Description**                                                            |
 | ------------------------------------- | -------- | -------------------------------------------------------------------------- |
 | GFS / GFS2 (Global File System)       | 1996     | Developed at the University of Minnesota; later acquired by Red Hat. GFS2 uses a DLM to coordinate access. |
 | OCFS2 (Oracle Cluster File System 2)  | 2004     | Developed by Oracle for Oracle RAC and general-purpose cluster storage.    |
 
-### Pseudo and Memory-Based Filesystems
-
-These filesystems present files and directories from kernel-generated or memory-backed structures. There are two subcategories:
-
-- **Pseudo filesystems** expose kernel information and interfaces as files and directories. procfs (`/proc`) exposes process and system information. sysfs (`/sys`) exposes kernel objects, device attributes, and configuration interfaces. The kernel generates their contents on the fly when a program reads them. devtmpfs (`/dev`) provides kernel-managed device nodes that applications use to interact with device drivers.
-
-- **Memory-based filesystems**, such as tmpfs, provide temporary file storage backed by virtual memory. tmpfs contents disappear on reboot. tmpfs can also use swap space, which may reside on disk, so the backing store is virtual memory: RAM plus swap. On many systems, `/run` and `/tmp` are tmpfs mounts.
-
-> **Note:** Linux documentation also calls these **virtual filesystems**. That phrase is easy to confuse with the Linux **Virtual File System (VFS)**, the kernel abstraction layer described earlier. The VFS is an interface used by every filesystem driver. A pseudo filesystem is one kind of filesystem that the VFS can mount. See [VFS](13_ext_filesystem.md#virtual-file-system-vfs) and [Pseudo-filesystems](13_ext_filesystem.md#pseudo-filesystems). See [Mounting — Step 2: Virtual Filesystems](15_mounting.md#step-2-virtual-filesystems) for how these are mounted during boot.
-
-### Overlay Filesystems
-
-An **overlay filesystem** combines multiple directory trees into **one merged view**. A typical setup places a writable upper directory on top of a read-only lower directory. A read checks the upper layer first and continues to the lower layer if the entry is absent. Opening a lower-layer file for writing triggers a **copy-up**: the file is copied into the writable upper layer before the write is applied. Deleting a lower-layer file creates a **whiteout** entry in the upper layer that hides the file from the merged view without modifying the lower layer. An **opaque directory** in the upper layer hides the entire contents of the corresponding lower-layer directory. Container image layers use this model.
-
-**Example:** OverlayFS, used by Docker and other container runtimes. See [OverlayFS](https://github.com/ManiAm/primer-virtualization/blob/master/docs/24_docker_image.md#how-it-works-overlayfs) for a walkthrough of Docker's use of OverlayFS.
 
 ### Media-Specialized Filesystems
 
@@ -274,13 +255,35 @@ Some filesystems are designed around the properties of a particular storage medi
 
 NAND flash differs from spinning disks in three important ways: a block must be erased before it can be rewritten, each cell supports a limited number of write cycles, and writes should be spread across the device (**wear leveling**) so that no cell wears out early.
 
-- **Raw-flash filesystems** talk to bare NAND and include their own flash management, or sit on a thin management layer. They are used in embedded systems. **JFFS2** manages flash directly. **UBIFS** runs on **UBI** (Unsorted Block Images), which provides erase-block management and wear leveling.
+- **Raw-flash filesystems** interface directly with bare NAND and include their own flash management, or sit on a thin management layer. They are used in embedded systems. **JFFS2** manages flash directly. **UBIFS** runs on **UBI** (Unsorted Block Images), which provides erase-block management and wear leveling.
 
 - **FTL-aware filesystems** target devices that already contain a **Flash Translation Layer (FTL)** — firmware in SSDs, eMMC, and SD cards that maps logical blocks to flash pages and handles erase and wear leveling. These filesystems favor the sequential-write patterns that flash controllers handle efficiently. **F2FS** is a log-structured filesystem designed for this class of managed NAND device.
 
 #### Optical Filesystems
 
 Optical filesystems are designed for CDs, DVDs, and Blu-ray discs. **ISO 9660** is the common format for read-only media. **UDF** supports read-only, write-once, and rewritable discs such as CD-RW, DVD-RW, and BD-RE.
+
+
+### Special-Purpose Filesystems
+
+These filesystems serve kernel interfaces, temporary storage, or layered views rather than general-purpose file storage.
+
+#### Pseudo Filesystems
+
+**Pseudo filesystems** expose kernel information and interfaces as files and directories. procfs (`/proc`) exposes process and system information. sysfs (`/sys`) exposes kernel objects, device attributes, and configuration interfaces. The kernel generates their contents on the fly when a program reads them. devtmpfs (`/dev`) provides kernel-managed device nodes that applications use to interact with device drivers.
+
+> **Note:** Linux documentation also calls these **virtual filesystems**. That phrase is easy to confuse with the Linux **Virtual File System (VFS)**, the kernel abstraction layer described earlier. The VFS is an interface used by every filesystem driver. A pseudo filesystem is one kind of filesystem that the VFS can mount. See [VFS](13_ext_filesystem.md#virtual-file-system-vfs) and [Pseudo-filesystems](13_ext_filesystem.md#pseudo-filesystems). See [Mounting — Step 2: Virtual Filesystems](15_mounting.md#step-2-virtual-filesystems) for how these are mounted during boot.
+
+#### Memory-Based Filesystems
+
+**Memory-based filesystems**, such as tmpfs, provide temporary file storage backed by virtual memory. Contents disappear on reboot. Because tmpfs can use swap space, which may reside on disk, the actual backing store is RAM plus swap. On many systems, `/run` and `/tmp` are tmpfs mounts.
+
+#### Overlay Filesystems
+
+An **overlay filesystem** combines multiple directory trees into **one merged view**. A typical setup places a writable upper directory on top of a read-only lower directory. A read checks the upper layer first and continues to the lower layer if the entry is absent. Opening a lower-layer file for writing triggers a **copy-up**: the file is copied into the writable upper layer before the write is applied. Deleting a lower-layer file creates a **whiteout** entry in the upper layer that hides the file from the merged view without modifying the lower layer. An **opaque directory** in the upper layer hides the entire contents of the corresponding lower-layer directory. Container image layers use this model.
+
+**Example:** OverlayFS, used by Docker and other container runtimes. See [OverlayFS](https://github.com/ManiAm/primer-virtualization/blob/master/docs/24_docker_image.md#how-it-works-overlayfs) for a walkthrough of Docker's use of OverlayFS.
+
 
 ## Journaling
 
@@ -304,7 +307,7 @@ There are two levels of journaling:
 | `data=ordered` (default) | Yes            | No             | Associated data is written before the metadata commit |
 | `data=journal`       | Yes                | Yes            | Data and metadata both pass through the journal |
 
-Journaling is standard in modern traditional filesystems. FAT12, FAT16, FAT32, and ext2 rely on a full filesystem check after an unexpected shutdown. Journaling protects **filesystem consistency**. Application data that was still in memory, or that had not yet been written, can still be lost.
+Journaling is standard in modern in-place update filesystems. FAT12, FAT16, FAT32, and ext2 rely on a full filesystem check after an unexpected shutdown. Journaling protects **filesystem consistency**. Application data that was still in memory, or that had not yet been written, can still be lost.
 
 > **Note:** [Copy-on-write filesystems](#copy-on-write-cow-filesystems) such as ZFS, Btrfs, and APFS keep crash consistency by writing modified blocks to new locations and then committing the updated metadata. That commit is the consistency point. Some of these filesystems also keep a specialized log for durability. ZFS uses the **ZFS Intent Log (ZIL)** to record synchronous writes until the corresponding transaction group is committed.
 
