@@ -75,7 +75,7 @@ Although the diagram uses NFS, the same client–server model applies to all net
 
 ### Distributed Filesystems
 
-Similar to network filesystems, but data is spread across **multiple nodes** in a cluster rather than stored on a single server. The cluster coordinates to present a single unified namespace to clients. Different implementations take different approaches — some use dedicated metadata servers (Lustre, CephFS, HDFS), others distribute metadata across all nodes (GlusterFS), and some use shared-disk access with a distributed lock manager (GFS2). For a detailed explanation of these approaches, see [Storage Types — Distributed Filesystems](01_storage.md#distributed-filesystems).
+Similar to network filesystems, but data is spread across **multiple nodes** in a cluster rather than stored on a single server. The cluster coordinates to present a single unified namespace to clients. Different implementations take different approaches — some use dedicated metadata servers (Lustre, CephFS, HDFS), others distribute metadata across all nodes (GlusterFS), and some use shared-disk access with a distributed lock manager (GFS2). For a detailed explanation of these approaches, see [Storage — Distributed](01_storage.md#distributed-storage).
 
 | **Filesystem**                        | **Year** | **Description**                                                            |
 | ------------------------------------- | -------- | -------------------------------------------------------------------------- |

@@ -6,7 +6,7 @@ This project covers the full stack of disk storage — from physical hardware th
 
 | # | Topic | Description |
 | -- | --------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 01 | [Storage Types](docs/01_storage.md) | DAS, SAN, NAS, Object Storage, Distributed Filesystems |
+| 01 | [Storage Types and Architectures](docs/01_storage.md) | Access models (block, file, object), connectivity (DAS, SAN, NAS), distributed storage |
 
 ## Partitioning
 
