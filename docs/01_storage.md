@@ -37,7 +37,7 @@ File storage presents data as **files and directories** organized in a hierarchi
 |---|---|---|
 | Files and directories | POSIX API, NFS, SMB/CIFS | ext4, Amazon EFS, CephFS |
 
-File storage can be local (a filesystem on a directly attached disk) or remote (accessed over the network via protocols like NFS or SMB). For a comparison of network file protocols, see [File Systems — Network](08_file_systems.md#network-filesystems).
+File storage can be local (a filesystem on a directly attached disk) or remote (accessed over the network via protocols like NFS or SMB). For a comparison of network file protocols, see [File Systems — Network](08_file_systems.md#network-filesystems-and-file-access-protocols).
 
 ### Object Storage
 
@@ -128,7 +128,7 @@ Network-Attached Storage operates at the **file level**. Instead of exposing raw
 
 <img src="../pics/storage-nas.png" alt="Network-Attached Storage diagram" width="500">
 
-NAS uses a client–server architecture: the NAS server hosts the filesystem and grants access through standard network protocols, predominantly **NFS** and **SMB/CIFS**. For a detailed comparison of network filesystem protocols, see [File Systems — Network](08_file_systems.md#network-filesystems).
+NAS uses a client–server architecture: the NAS server hosts the filesystem and grants access through standard network protocols, predominantly **NFS** and **SMB/CIFS**. For a detailed comparison of network filesystem protocols, see [File Systems — Network](08_file_systems.md#network-filesystems-and-file-access-protocols).
 
 Because the NAS device manages file permissions, directory structures, and data sharing on behalf of clients, it is often simpler to deploy for shared-file workloads. Performance depends on the protocol, hardware, network, and workload — modern NAS systems can deliver very high throughput, especially with NFS over RDMA or high-speed Ethernet.
 
@@ -169,7 +169,7 @@ Distributed filesystems must solve two problems: tracking **where** each file li
 | **Decentralized file placement** | Hash-based placement and distributed metadata eliminate the need for a dedicated metadata server. | GlusterFS (DHT + Bricks) |
 | **Shared-disk** | Multiple hosts access shared block storage and coordinate filesystem access using distributed locking. The underlying storage itself is not necessarily distributed. | GFS2, OCFS2 |
 
-For a comparison of distributed filesystems, see [File Systems — Distributed](08_file_systems.md#distributed-filesystems).
+For a comparison of distributed filesystems, see [File Systems — Distributed](08_file_systems.md#distributed-and-cluster-filesystems).
 
 **Durability and Fault Tolerance**
 
