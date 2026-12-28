@@ -21,7 +21,7 @@ Each block's address is called a **Logical Block Address (LBA)**. LBA presents s
 
 > Before LBA, hard disk drives used **CHS (Cylinder-Head-Sector)** addressing, which identified sectors using three coordinates tied to the disk's physical geometry. LBA replaced CHS because it simplifies addressing, avoids historical capacity limitations, and works independently of the underlying storage technology — whether an HDD, SSD, or virtual storage device.
 
-A filesystem (such as ext4, NTFS, or APFS) can be layered on top to organize blocks into files and directories, though some applications (such as databases) can also access raw block devices directly. See [File Systems — Traditional (Local)](08_file_systems.md#traditional-local-filesystems) for a comparison of these filesystems.
+A filesystem (such as ext4, NTFS, or APFS) can be layered on top to organize blocks into files and directories, though some applications (such as databases) can also access raw block devices directly. See [File Systems — Local](08_file_systems.md#local-filesystems) for a comparison of these filesystems.
 
 | Access unit        | Typical interfaces and protocols | Examples |
 |--------------------|----------------------------------|----------|
@@ -59,7 +59,7 @@ Clients most commonly interact with object storage through **RESTful API calls**
 
 Object storage is optimized for **whole-object writes and reads** rather than frequent in-place updates, although some implementations support append operations and partial updates. Rich, customizable metadata enables lifecycle management and policy-based automation — making object storage a cornerstone of modern cloud infrastructure.
 
-Object storage systems are almost always distributed — they scale horizontally and use replication or erasure coding for durability. See [Distributed Storage](#distributed-storage) for details on these mechanisms.
+Object storage systems are almost always distributed — they scale horizontally and use replication or erasure coding for durability. See [File Systems — Durability and Fault Tolerance](08_file_systems.md#durability-and-fault-tolerance) for details on these mechanisms.
 
 The following table lists some widely used object storage platforms and services:
 
@@ -157,31 +157,7 @@ Distributed storage is **not limited to filesystems**. It can provide block, fil
 | File | CephFS, GlusterFS, Lustre, HDFS |
 | Object | Ceph RADOS Gateway, MinIO, Amazon S3 |
 
-<img src="../pics/distributed-fs.png" alt="distributed storage architecture" width="700">
-
-**Distributed Filesystem Architectures**
-
-Distributed filesystems must solve two problems: tracking **where** each file lives across the cluster, and storing the **actual data** across many disks. Common architectures include:
-
-| Architecture | Description | Examples |
-|---|---|---|
-| **Dedicated metadata servers** | Metadata and data operations are handled by separate components. Metadata can be served by one or multiple active servers. | HDFS (NameNode + DataNodes), Lustre (MDS + OSS), CephFS (MDS + OSD) |
-| **Decentralized file placement** | Hash-based placement and distributed metadata eliminate the need for a dedicated metadata server. | GlusterFS (DHT + Bricks) |
-| **Shared-disk** | Multiple hosts access shared block storage and coordinate filesystem access using distributed locking. The underlying storage itself is not necessarily distributed. | GFS2, OCFS2 |
-
-For a comparison of distributed filesystems, see [File Systems — Distributed](08_file_systems.md#distributed-and-cluster-filesystems).
-
-**Durability and Fault Tolerance**
-
-Distributed systems are built to handle **petabyte-scale data** and tolerate node failures without service interruption. Key mechanisms include:
-
-- **Replication** — copying data to multiple nodes so that if one node fails, other copies remain available.
-- **Erasure coding** — splitting data into fragments with parity information, so the original data can be reconstructed even if some fragments are lost. More storage-efficient than full replication.
-- **Automatic data rebalancing** — redistributing data when nodes are added or removed to maintain even distribution and redundancy.
-
-The trade-off is complexity: distributed systems require cluster coordination and specialized software, making them harder to deploy and manage than centralized solutions.
-
-> **Note — Not all distributed filesystems provide full POSIX semantics.** CephFS, GlusterFS, and Lustre aim for POSIX-compatible filesystem access. HDFS instead prioritizes high-throughput sequential access and does not support arbitrary in-place writes or hard links, although it supports append operations, truncation, and POSIX-style permissions with optional ACLs.
+For a detailed discussion of distributed filesystem architectures (metadata handling, POSIX semantics, durability mechanisms, and specific implementations), see [File Systems — Distributed](08_file_systems.md#distributed-filesystems), [Durability and Fault Tolerance](08_file_systems.md#durability-and-fault-tolerance), and [Shared-Disk Cluster](08_file_systems.md#shared-disk-cluster-filesystems).
 
 **Typical use cases:** HPC (High-Performance Computing), AI/ML training, large-scale analytics, and cloud-native workloads where distributed computation and massive datasets are the norm.
 
